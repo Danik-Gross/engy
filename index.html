@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ENYGMA Machine ∴ OPTISYS RU/EN</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #09110e 0%, #05070a 100%);
+            color: #d1deda;
+            font-family: "Comic Sans MS", "Comic Sans", "Chalkboard SE", "Comic Neue", sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-x: hidden;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #09110e; }
+        ::-webkit-scrollbar-thumb { background: #1a433e; border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+<script>
+let inputField, outputField, keyField, syfrButton, deshButton;
+
+// Единое расширенное кольцо модуляции: Латиница + Кириллица + Цифры
+const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ0123456789";
+
+function setup() {
+  noCanvas(); 
+
+  // Главная биоморфная оболочка
+  let container = createDiv('');
+  container.style('display', 'flex');
+  container.style('flex-direction', 'column');
+  container.style('width', '100%');
+  container.style('max-width', '540px'); 
+  container.style('margin', '10px');
+  container.style('padding', '25px');
+  container.style('background', 'rgba(15, 26, 23, 0.85)');
+  container.style('border', '2px solid #2d5a4f');
+  container.style('border-radius', '32px'); 
+  container.style('box-shadow', '0 15px 35px rgba(0, 0, 0, 0.6), inset 0 0 20px rgba(0, 255, 255, 0.05)');
+  container.style('backdrop-filter', 'blur(10px)');
+
+  // Измененный чистый заголовок по приказу Капитана
+  let header = createDiv('∴ ENYGMA ∴');
+  header.parent(container);
+  header.style('color', '#40e0d0'); 
+  header.style('font-size', '18px'); // Чуть увеличил размер для солидности чистого знака
+  header.style('margin-bottom', '25px');
+  header.style('text-align', 'center');
+  header.style('letter-spacing', '2px');
+  header.style('font-weight', 'bold');
+
+  // Панель Ключа Доступа
+  createDiv('🔑 био-код доступа (key):').parent(container)
+    .style('color', '#4facfe') 
+    .style('margin', '0 0 8px 10px')
+    .style('font-size', '13px');
+    
+  keyField = createInput('LYUMIK');
+  keyField.parent(container);
+  setupInputFieldStyle(keyField);
+  keyField.style('color', '#00ffff');
+  keyField.style('font-size', '18px');
+  keyField.style('text-align', 'center');
+  keyField.style('margin-bottom', '20px');
+  keyField.style('border-color', '#1a433e');
+
+  // Входной шлюз
+  createDiv('📥 сырой поток (input):').parent(container)
+    .style('color', '#7da096') 
+    .style('margin', '0 0 6px 10px')
+    .style('font-size', '12px');
+
+  inputField = createElement('textarea', ''); 
+  inputField.parent(container);
+  inputField.attribute('placeholder', 'введите текст (ru/en/0-9)...');
+  setupTextAreaStyle(inputField);
+
+  // Выходной шлюз
+  createDiv('📤 дистиллят (output):').parent(container)
+    .style('color', '#7da096')
+    .style('margin', '15px 0 6px 10px')
+    .style('font-size', '12px');
+
+  outputField = createElement('textarea', ''); 
+  outputField.parent(container);
+  outputField.attribute('readonly', 'true');
+  outputField.attribute('placeholder', 'ожидание фильтрации...');
+  setupTextAreaStyle(outputField);
+  outputField.style('background', '#0b1210');
+  outputField.style('border-color', '#1a3a32');
+  outputField.style('color', '#40e0d0'); 
+
+  // Кнопки
+  let buttonBox = createDiv('');
+  buttonBox.parent(container);
+  buttonBox.style('display', 'flex');
+  buttonBox.style('gap', '12px');
+  buttonBox.style('margin-top', '20px');
+
+  syfrButton = createButton('✨ зашифровать');
+  syfrButton.parent(buttonBox);
+  styleButton(syfrButton, '#2d5a4f', '#00ffff'); 
+  syfrButton.mousePressed(() => processText(true));
+
+  deshButton = createButton('🧬 расшифровать');
+  deshButton.parent(buttonBox);
+  styleButton(deshButton, '#1c3144', '#4facfe'); 
+  deshButton.mousePressed(() => processText(false));
+
+  // Футер
+  let footer = createDiv('status: dual-core active 🟢');
+  footer.parent(container);
+  footer.style('color', '#425a52');
+  footer.style('font-size', '11px');
+  footer.style('margin-top', '20px');
+  footer.style('text-align', 'center');
+}
+
+function styleButton(btn, bgColor, activeColor) {
+  btn.style('flex', '1');
+  btn.style('padding', '16px 10px');
+  btn.style('background', bgColor);
+  btn.style('color', '#d1deda');
+  btn.style('border', 'none');
+  btn.style('border-radius', '20px'); 
+  btn.style('font-size', '15px');
+  btn.style('font-weight', 'bold');
+  btn.style('font-family', 'inherit');
+  btn.style('cursor', 'pointer');
+  btn.style('box-shadow', '0 4px 10px rgba(0,0,0,0.3)');
+  btn.style('transition', 'all 0.2s ease');
+  
+  btn.mouseOver(() => {
+    btn.style('box-shadow', '0 0 12px ' + activeColor);
+    btn.style('color', activeColor);
+  });
+  btn.mouseOut(() => {
+    btn.style('box-shadow', '0 4px 10px rgba(0,0,0,0.3)');
+    btn.style('color', '#d1deda');
+  });
+}
+
+function setupInputFieldStyle(el) {
+  el.style('width', '100%');
+  el.style('padding', '12px');
+  el.style('background', '#0b1210');
+  el.style('border', '2px solid #1a433e');
+  el.style('border-radius', '18px');
+  el.style('font-family', 'inherit');
+  el.style('outline', 'none');
+}
+
+function setupTextAreaStyle(el) {
+  el.style('width', '100%');
+  el.style('height', '120px'); 
+  el.style('padding', '12px');
+  el.style('background', '#111b18');
+  el.style('color', '#d1deda');
+  el.style('border', '1px solid #233d36');
+  el.style('border-radius', '20px');
+  el.style('font-size', '14px');
+  el.style('font-family', 'inherit');
+  el.style('resize', 'none');
+  el.style('outline', 'none');
+}
+
+function processText(isEncrypt) {
+  let msg = inputField.value().toUpperCase();
+  let key = keyField.value().toUpperCase();
+  
+  if (!key) {
+    alert("КЛЮЧ ДОСТУПА НЕ ОБНАРУЖЕН!");
+    return;
+  }
+
+  let result = "";
+  let keyIndex = 0;
+
+  for (let i = 0; i < msg.length; i++) {
+    let char = msg[i];
+    let charIdx = alphabet.indexOf(char);
+    
+    if (charIdx !== -1) {
+      let keyChar = key[keyIndex % key.length];
+      let keyShift = alphabet.indexOf(keyChar);
+      
+      if (keyShift === -1) keyShift = 0;
+
+      let newIdx;
+      if (isEncrypt) {
+        newIdx = (charIdx + keyShift) % alphabet.length;
+      } else {
+        newIdx = (charIdx - keyShift + alphabet.length) % alphabet.length;
+      }
+      
+      result += alphabet[newIdx];
+      keyIndex++;
+    } else {
+      result += char; 
+    }
+  }
+  outputField.value(result);
+}
+</script>
+
+</body>
+</html>
